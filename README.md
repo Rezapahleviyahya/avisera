@@ -56,6 +56,9 @@ Accounts, budgets and history are on the Finance page. Amounts are rupiah; dates
 - "Today's journal" opens one journal entry per day.
 - "Enhance with AI" (notes and event descriptions) uses the local model unless you choose another.
 
+Events can repeat daily, on chosen weekdays, days of the month or dates of the year, with an optional end.
+Editing or deleting changes the whole series. `/schedule gym every monday 7am` also works.
+
 There are no reminder notifications yet.
 
 ## Sign in and project access

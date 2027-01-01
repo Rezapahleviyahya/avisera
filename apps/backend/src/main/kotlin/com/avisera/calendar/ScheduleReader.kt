@@ -29,9 +29,13 @@ class ScheduleReader(private val model: OllamaProvider) {
         )
         val answer = model.extract(prompt(), input, schema)
         val title = answer.path("title").asString("").trim().take(200)
-        val date = relativeDate(input, today()) ?: runCatching { LocalDate.parse(answer.path("date").asString("")) }.getOrNull()
+        val repeat = repeatIn(input)
+        // A daily, weekly or "on the 5th" series starts now; the model's date would delay it.
+        val startsNow = repeat != null && (repeat.first == Repeat.DAILY || repeat.first == Repeat.WEEKLY || repeat.second.isNotEmpty())
+        val date = relativeDate(input, today()) ?: today().takeIf { startsNow }
+            ?: runCatching { LocalDate.parse(answer.path("date").asString("")) }.getOrNull()
         val time = runCatching { LocalTime.parse(answer.path("time").asString("")) }.getOrNull()
-        return if (title.isEmpty() || date == null) null else EventInput(title, date, time)
+        return if (title.isEmpty() || date == null) null else EventInput(title, date, time, repeat = repeat?.first ?: Repeat.NONE, repeatDays = repeat?.second.orEmpty())
     }
 
     private fun prompt(): String {

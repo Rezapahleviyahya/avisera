@@ -269,6 +269,25 @@ data: {"choices":[{"delta":{},"finish_reason":"stop"}]}
         assertEquals(401, login("wrong-password"))
     }
 
+    @Test
+    fun `repeats events and edits the whole series`() {
+        jdbc.execute("delete from calendar_events")
+        val series = """{"title":"Standup","date":"2027-03-01","time":"09:00","repeat":"WEEKLY","repeatDays":[1,3],"repeatUntil":"2027-03-17"}"""
+        assertEquals(200, api("POST", "/events", series).statusCode())
+        fun dates(month: String) = Regex("\"date\":\"([0-9-]+)\"").findAll(api("GET", "/events?month=$month").body())
+            .map { it.groupValues[1] }.toList()
+        assertEquals(listOf("01", "03", "08", "10", "15", "17").map { "2027-03-$it" }, dates("2027-03"))
+        assertEquals(emptyList(), dates("2027-04"))
+
+        val id = jdbc.queryForObject("select id from calendar_events", Long::class.java)
+        assertEquals(200, api("PUT", "/events/$id", """{"title":"Rent","date":"2027-03-05","repeat":"MONTHLY"}""").statusCode())
+        assertEquals(listOf("2027-05-05"), dates("2027-05"))
+        assertEquals(400, api("PUT", "/events/$id", """{"title":"x","date":"2027-03-05","repeat":"WEEKLY","repeatDays":[8]}""").statusCode())
+        assertEquals(400, api("PUT", "/events/$id", """{"title":"x","date":"2027-03-05","repeat":"DAILY","repeatUntil":"2027-03-01"}""").statusCode())
+        assertEquals(200, api("DELETE", "/events/$id").statusCode())
+        assertEquals(emptyList(), dates("2027-05"))
+    }
+
     companion object {
         @Volatile
         var reply = ""

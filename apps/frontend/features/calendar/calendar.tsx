@@ -51,7 +51,8 @@ export function Calendar() {
   }
 
   async function destroy(event: CalendarEvent) {
-    if (!window.confirm(`Delete "${event.title}"?`)) return;
+    const what = event.repeat === "NONE" ? `"${event.title}"` : `every repeat of "${event.title}", past ones included`;
+    if (!window.confirm(`Delete ${what}?`)) return;
     try {
       await remove(`/events/${event.id}`);
       setEditing(undefined);
@@ -115,6 +116,7 @@ export function Calendar() {
                 {ofDay(date).map((e) => (
                   <span key={`${e.noteId ? "note" : "event"}-${e.id}`} className="truncate rounded bg-accent/10 px-1 text-accent">
                     {e.noteId && "⏰ "}
+                    {e.repeat !== "NONE" && "↻ "}
                     {e.time} {e.title}
                   </span>
                 ))}
@@ -134,6 +136,12 @@ export function Calendar() {
                   <span className="w-16 shrink-0 text-sm text-muted tabular-nums">{e.time ?? "All day"}</span>
                   <div className="min-w-0 flex-1 break-words">
                     {e.title}
+                    {e.repeat !== "NONE" && (
+                      <span className="ml-2 text-xs text-muted">
+                        ↻ {e.repeat.toLowerCase()}
+                        {e.repeatUntil && ` until ${e.repeatUntil}`}
+                      </span>
+                    )}
                     {e.description && <p className="whitespace-pre-wrap text-sm text-muted">{e.description}</p>}
                   </div>
                   {e.noteId ? (
@@ -154,13 +162,24 @@ export function Calendar() {
               ))}
             </div>
             <div className="border-t border-line pt-3">
+              {editing && editing.repeat !== "NONE" && (
+                <p className="mb-2 text-sm text-muted">Changes apply to the whole series. The date is its first day.</p>
+              )}
               <EventForm
                 key={editing ? `edit-${editing.id}` : `new-${day}`}
                 id={editing?.id}
                 initial={
                   editing
-                    ? { title: editing.title, date: editing.date, time: editing.time, description: editing.description }
-                    : { title: "", date: day, time: null, description: "" }
+                    ? {
+                        title: editing.title,
+                        date: editing.startDate, // editing changes the whole series
+                        time: editing.time,
+                        description: editing.description,
+                        repeat: editing.repeat,
+                        repeatDays: editing.repeatDays,
+                        repeatUntil: editing.repeatUntil,
+                      }
+                    : { title: "", date: day, time: null, description: "", repeat: "NONE", repeatDays: [], repeatUntil: null }
                 }
                 onSaved={() => {
                   setEditing(undefined);

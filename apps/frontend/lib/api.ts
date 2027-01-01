@@ -38,8 +38,17 @@ export type NoteInput = {
   journalDate: string | null;
 };
 export type Note = NoteInput & { id: number };
-export type EventInput = { title: string; date: string; time: string | null; description: string };
-export type CalendarEvent = EventInput & { id: number; noteId: number | null };
+export type EventInput = {
+  title: string;
+  date: string;
+  time: string | null;
+  description: string;
+  repeat: "NONE" | "DAILY" | "WEEKLY" | "MONTHLY" | "YEARLY";
+  /** Weekdays (1 = Monday), days of the month, or month*100+day for yearly. */
+  repeatDays: number[];
+  repeatUntil: string | null;
+};
+export type CalendarEvent = EventInput & { id: number; noteId: number | null; startDate: string };
 export type MonthView = { month: string; today: string; events: CalendarEvent[] };
 export type ChatEvent =
   | { event: "activity"; data: { text: string } }

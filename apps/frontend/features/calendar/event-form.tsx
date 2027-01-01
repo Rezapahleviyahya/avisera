@@ -3,6 +3,7 @@
 import { FormEvent, useState } from "react";
 import { EnhanceButton } from "@/components/enhance-button";
 import { EventInput, sendJson } from "@/lib/api";
+import { RepeatFields } from "./repeat-fields";
 
 /** Adds or edits an event, and confirms one proposed from "/schedule". */
 export function EventForm(props: { initial: EventInput; id?: number; onSaved: () => void; onCancel?: () => void }) {
@@ -17,7 +18,7 @@ export function EventForm(props: { initial: EventInput; id?: number; onSaved: ()
     try {
       if (props.id === undefined) await sendJson("POST", "/events", value);
       else await sendJson("PUT", `/events/${props.id}`, value);
-      setValue({ ...value, title: "", time: null, description: "" });
+      setValue({ ...value, title: "", time: null, description: "", repeat: "NONE", repeatDays: [], repeatUntil: null });
       props.onSaved();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -52,6 +53,7 @@ export function EventForm(props: { initial: EventInput; id?: number; onSaved: ()
         value={value.time ?? ""}
         onChange={(e) => setValue({ ...value, time: e.target.value || null })}
       />
+      <RepeatFields value={value} onChange={(change) => setValue((v) => ({ ...v, ...change }))} />
       <textarea
         aria-label="Description"
         className="field h-24 w-full"
