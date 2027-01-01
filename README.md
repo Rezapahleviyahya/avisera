@@ -1,0 +1,67 @@
+# Avisera
+
+Self-hosted personal AI assistant. The full plan is in [docs/architecture/specification.md](docs/architecture/specification.md).
+Current state: web chat with saved conversations, using Ollama, Gemini, DeepSeek, Claude or OpenAI.
+
+## Requirements
+Java 21, Node 24 or newer, Docker, and [Ollama](https://ollama.com).
+
+## Setup
+1. `cp .env.example .env` and set `POSTGRES_PASSWORD` (skip if `.env` exists).
+2. Install Ollama: `curl -fsSL https://ollama.com/install.sh | sh`
+3. `ollama pull qwen3.5:4b`
+
+## Run
+```bash
+docker compose up -d
+(cd apps/backend && ./gradlew bootRun)                 # http://127.0.0.1:8080
+(cd apps/frontend && npm install && npm run dev)       # http://127.0.0.1:3000
+```
+
+## Models
+Add a key to `.env`, restart the backend, then pick the model next to the message box.
+
+| Provider | Key | Model list |
+|---|---|---|
+| Ollama (local) | none | `OLLAMA_MODELS` |
+| Gemini | `GEMINI_API_KEY` ([get one](https://aistudio.google.com/apikey)) | `GEMINI_MODELS` |
+| DeepSeek | `DEEPSEEK_API_KEY` | `DEEPSEEK_MODELS` |
+| Claude | `ANTHROPIC_API_KEY` | `ANTHROPIC_MODELS` |
+| OpenAI or compatible | `OPENAI_API_KEY` | `OPENAI_MODELS` |
+
+A cloud model receives the recent history of the conversation, including replies from local models.
+Start a new chat before switching to a cloud model if the earlier messages are private.
+
+## Memory
+| Type this | Result |
+|---|---|
+| `/remember I use Unity 6` | Saves the fact for all chats |
+| `/remember` | Saves the whole current chat |
+| `/remember-local ...` | Same, but only the local model sees it |
+
+Delete memories in the sidebar.
+
+## Finance
+In the chat, type `/money lunch 35k`, `/money gaji 8jt masuk bank` or `/money topup gopay 100rb dari bank`,
+check the entry and press Save. `/money how much did I spend this month?` shows this month's totals.
+Accounts, budgets and history are on the Finance page. Amounts are rupiah; dates use Asia/Jakarta.
+
+## Notes and calendar
+| In the chat | Result |
+|---|---|
+| `/note buy a new SSD` | Saved to the Notes page |
+| `/schedule study AWS tomorrow 8pm` | Proposes an event; press Save to add it to the Calendar |
+
+- A note can have an optional reminder date, which shows on the calendar.
+- "Today's journal" opens one journal entry per day.
+- "Enhance with AI" (notes and event descriptions) uses the local model unless you choose another.
+
+There are no reminder notifications yet.
+
+## Check
+```bash
+(cd apps/backend && ./gradlew build)                   # needs Docker for Testcontainers
+(cd apps/frontend && npm run lint && npm run build)
+```
+
+There is no login yet. Both apps listen on 127.0.0.1 only; do not expose them.

@@ -1,0 +1,45 @@
+spring:
+  application:
+    name: avisera
+  config:
+    import: optional:file:../../.env[.properties]
+  datasource:
+    url: jdbc:postgresql://localhost:${POSTGRES_PORT:5433}/avisera
+    username: avisera
+    password: ${POSTGRES_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  threads:
+    virtual:
+      enabled: true
+
+server:
+  address: 127.0.0.1   # there is no authentication yet
+
+avisera:
+  model:
+    default-provider: ${MODEL_PROVIDER:ollama}
+    ollama:
+      base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+      models: ${OLLAMA_MODELS:qwen3.5:4b}   # comma-separated, the first is the default
+      context-length: 8192
+    # OpenAI-compatible APIs. A provider is enabled when it has a key and at least one model.
+    cloud:
+      gemini:
+        base-url: https://generativelanguage.googleapis.com/v1beta/openai
+        api-key: ${GEMINI_API_KEY:}
+        models: ${GEMINI_MODELS:gemini-helium,gemini-4-neon,gemini-4-carbon}
+      deepseek:
+        base-url: https://api.deepseek.com
+        api-key: ${DEEPSEEK_API_KEY:}
+        models: ${DEEPSEEK_MODELS:deepseek-flash,deepseek-v4-pro}
+      claude:
+        base-url: https://api.anthropic.com/v1
+        api-key: ${ANTHROPIC_API_KEY:}
+        models: ${ANTHROPIC_MODELS:}
+      openai:
+        base-url: ${OPENAI_BASE_URL:https://api.openai.com/v1}
+        api-key: ${OPENAI_API_KEY:}
+        models: ${OPENAI_MODELS:}
