@@ -11,7 +11,7 @@ const EXAMPLES = [
   "/money lunch 35k",
   "/schedule study AWS tomorrow 8pm",
   "/note Idea for a new tank unit",
-  "/remember I use Unity 6 for Warfront-Tactics",
+  "/remember I use Unity 6 for my game",
 ];
 
 const MARKDOWN = {

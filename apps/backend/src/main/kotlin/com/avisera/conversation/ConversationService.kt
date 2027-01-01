@@ -12,7 +12,7 @@ import java.util.UUID
 
 private const val SYSTEM_PROMPT = "You are Avisera, a personal AI assistant. Answer clearly and concisely."
 
-private val SLASH_COMMAND = Regex("""^/[a-zA-Z-]+(\s|$)""") // not a path such as /home/reza
+private val SLASH_COMMAND = Regex("""^/[a-zA-Z-]+(\s|$)""") // not a path such as /usr/bin
 private val REMEMBER = Regex("""/remember(-local)?(?:\s+(.*))?""", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
 
 @Service
