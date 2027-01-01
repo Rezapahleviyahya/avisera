@@ -42,6 +42,7 @@ export type EventInput = { title: string; date: string; time: string | null; des
 export type CalendarEvent = EventInput & { id: number; noteId: number | null };
 export type MonthView = { month: string; today: string; events: CalendarEvent[] };
 export type ChatEvent =
+  | { event: "activity"; data: { text: string } }
   | { event: "eventProposal"; data: EventInput }
   | { event: "proposal"; data: Proposal }
   | { event: "conversation"; data: { id: string } }
@@ -49,19 +50,26 @@ export type ChatEvent =
   | { event: "done"; data: Record<string, never> }
   | { event: "error"; data: { message: string } };
 
+/** An expired session reloads the page, which shows the sign-in screen. */
+async function request(url: string, init?: RequestInit): Promise<Response> {
+  const response = await fetch(url, init);
+  if (response.status === 401) window.location.reload();
+  return response;
+}
+
 export async function getJson<T>(path: string): Promise<T> {
-  const response = await fetch(`/api/v1${path}`);
+  const response = await request(`/api/v1${path}`);
   if (!response.ok) throw new Error(`Request failed (HTTP ${response.status})`);
   return response.json();
 }
 
 export async function remove(path: string): Promise<void> {
-  const response = await fetch(`/api/v1${path}`, { method: "DELETE" });
+  const response = await request(`/api/v1${path}`, { method: "DELETE" });
   if (!response.ok) throw new Error(`Request failed (HTTP ${response.status})`);
 }
 
 export async function sendJson(method: "POST" | "PUT", path: string, body: unknown): Promise<void> {
-  const response = await fetch(`/api/v1${path}`, {
+  const response = await request(`/api/v1${path}`, {
     method,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
@@ -70,7 +78,7 @@ export async function sendJson(method: "POST" | "PUT", path: string, body: unkno
 }
 
 export async function enhance(text: string, provider: string, model: string): Promise<string> {
-  const response = await fetch("/api/v1/enhance", {
+  const response = await request("/api/v1/enhance", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ text, provider, model }),
@@ -85,8 +93,9 @@ export async function* streamChat(body: {
   conversationId?: string;
   provider?: string;
   model?: string;
+  project?: string;
 }): AsyncGenerator<ChatEvent> {
-  const response = await fetch("/api/v1/chat", {
+  const response = await request("/api/v1/chat", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),

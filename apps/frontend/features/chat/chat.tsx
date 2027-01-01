@@ -31,6 +31,9 @@ export function Chat() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [providers, setProviders] = useState<Providers>();
   const [choice, setChoice] = useState<string>(); // "provider/model"
+  const [projects, setProjects] = useState<string[]>([]);
+  const [project, setProject] = useState(""); // empty means no file access
+  const [activity, setActivity] = useState<string[]>([]);
   const [showHistory, setShowHistory] = useState(false); // narrow screens only
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -41,6 +44,13 @@ export function Chat() {
   useEffect(() => {
     getJson<Conversation[]>("/conversations").then(setConversations).catch(fail);
     getJson<Memory[]>("/memories").then(setMemories).catch(fail);
+    getJson<string[]>("/projects")
+      .then((names) => {
+        setProjects(names);
+        const saved = localStorage.getItem("avisera.project") ?? "";
+        if (saved === "*" || names.includes(saved)) setProject(saved);
+      })
+      .catch(fail);
     getJson<Providers>("/providers").then(setProviders).catch(fail);
   }, [fail]);
 
@@ -48,6 +58,7 @@ export function Chat() {
   const selected = choice ?? (defaultProvider && `${defaultProvider.id}/${defaultProvider.models[0]}`);
 
   async function open(id?: string) {
+    setActivity([]);
     setShowHistory(false);
     setError(undefined);
     setProposal(undefined);
@@ -69,14 +80,16 @@ export function Chat() {
     setProposal(undefined);
     setEventProposal(undefined);
     setInput("");
+    setActivity([]);
     setMessages((m) => [...m, { role: "USER", content: text }, { role: "ASSISTANT", content: "" }]);
     try {
       let finished = false;
       // Model names may contain "/", provider ids do not.
       const [provider, ...rest] = selected?.split("/") ?? [];
       const model = rest.join("/") || undefined;
-      for await (const e of streamChat({ message: text, conversationId, provider, model })) {
+      for await (const e of streamChat({ message: text, conversationId, provider, model, project: project || undefined })) {
         if (e.event === "conversation") setConversationId(e.data.id);
+        if (e.event === "activity") setActivity((a) => [...a, e.data.text]);
         if (e.event === "delta") {
           setMessages((m) => [
             ...m.slice(0, -1),
@@ -164,13 +177,29 @@ export function Chat() {
       </aside>
 
       <main className={`${showHistory ? "hidden lg:flex" : "flex"} min-w-0 flex-1 flex-col`}>
-        <div className="flex items-center gap-2 border-b border-line px-4 py-2">
+        <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-2">
           <button className="btn lg:hidden" onClick={() => setShowHistory(true)}>
             History
           </button>
           <h1 className="min-w-0 flex-1 truncate text-lg font-semibold">
             {conversations.find((c) => c.id === conversationId)?.title ?? "New conversation"}
           </h1>
+          <select
+            aria-label="Project the assistant can read"
+            className="field max-w-40"
+            disabled={busy}
+            value={project}
+            onChange={(e) => {
+              setProject(e.target.value);
+              localStorage.setItem("avisera.project", e.target.value);
+            }}
+          >
+            <option value="">No file access</option>
+            <option value="*">All projects</option>
+            {projects.map((p) => (
+              <option key={p}>{p}</option>
+            ))}
+          </select>
           {providers && (
             <select aria-label="Model" className="field max-w-48" value={selected} onChange={(e) => setChoice(e.target.value)}>
               {providers.available.map((p) => (
@@ -219,6 +248,18 @@ export function Chat() {
                 </div>
               </div>
             ))}
+            {activity.length > 0 && (
+              <details open={busy} className="text-sm text-muted">
+                <summary>Looked at the project ({activity.length} steps)</summary>
+                <ul className="mt-1 pl-4">
+                  {activity.map((step, i) => (
+                    <li key={i} className="break-words">
+                      {step}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
             {proposal && (
               <div className="card">
                 <TransactionForm
@@ -250,6 +291,9 @@ export function Chat() {
         </div>
 
         <div className="mx-auto w-full max-w-3xl px-4 pb-4">
+          {project && selected && !selected.startsWith("ollama/") && (
+            <p className="mb-2 text-xs text-muted">Files read from {project === "*" ? "your projects" : project} are sent to {selected.split("/")[0]}.</p>
+          )}
           {error && <p role="alert" className="alert mb-2">{error}</p>}
           <form onSubmit={send} className="flex gap-2">
             <input

@@ -26,6 +26,12 @@ export function Nav() {
           {p.label}
         </Link>
       ))}
+      <button
+        className="rounded-md px-3 py-2 text-left text-sm whitespace-nowrap text-muted hover:bg-soft md:mt-auto"
+        onClick={() => fetch("/api/v1/auth/logout", { method: "POST" }).then(() => window.location.reload())}
+      >
+        Sign out
+      </button>
     </nav>
   );
 }

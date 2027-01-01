@@ -10,5 +10,11 @@ data class ModelProperties(
 ) {
     data class Ollama(val baseUrl: String, val models: List<String>, val contextLength: Int)
 
-    data class Cloud(val baseUrl: String, val apiKey: String = "", val models: List<String> = emptyList())
+    data class Cloud(
+        val baseUrl: String,
+        val apiKey: String = "",
+        val models: List<String> = emptyList(),
+        /** Sent as reasoning_effort when set. Lower is faster. */
+        val reasoningEffort: String = "",
+    )
 }

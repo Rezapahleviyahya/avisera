@@ -58,10 +58,18 @@ Accounts, budgets and history are on the Finance page. Amounts are rupiah; dates
 
 There are no reminder notifications yet.
 
+## Sign in and project access
+Sign in with `AVISERA_PASSWORD` from `.env`. Pick a project, or "All projects", in the chat header to let the model
+list, search and read files. It cannot change or run anything.
+
+- Projects are the Git repositories directly inside `~/Projects` (change with `PROJECTS_ROOT`).
+- Git-ignored files and common secret files are hidden. A secret written inside a tracked file is not.
+- With a cloud model, the files it reads are sent to that provider.
+
 ## Check
 ```bash
 (cd apps/backend && ./gradlew build)                   # needs Docker for Testcontainers
 (cd apps/frontend && npm run lint && npm run build)
 ```
 
-There is no login yet. Both apps listen on 127.0.0.1 only; do not expose them.
+Both apps use plain HTTP and listen on 127.0.0.1 only; do not expose them.

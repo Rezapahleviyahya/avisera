@@ -15,6 +15,8 @@ private val client: HttpClient = HttpClient.newBuilder()
     .connectTimeout(Duration.ofSeconds(10))
     .build()
 
+class ModelHttpException(val status: Int, url: String) : RuntimeException("Model server returned HTTP $status for $url")
+
 /** POSTs JSON and emits the response line by line. */
 fun postForLines(url: String, body: String, headers: Map<String, String> = emptyMap()): Flow<String> = flow {
     val request = HttpRequest.newBuilder(URI.create(url))
@@ -24,7 +26,7 @@ fun postForLines(url: String, body: String, headers: Map<String, String> = empty
     headers.forEach { (name, value) -> request.header(name, value) }
     val response = client.send(request.build(), HttpResponse.BodyHandlers.ofLines())
     response.body().use { lines ->
-        check(response.statusCode() == 200) { "Model server returned HTTP ${response.statusCode()} for $url" }
+        if (response.statusCode() != 200) throw ModelHttpException(response.statusCode(), url)
         for (line in lines.iterator()) emit(line)
     }
 }.flowOn(Dispatchers.IO)

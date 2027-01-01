@@ -16,21 +16,30 @@ spring:
       enabled: true
 
 server:
-  address: 127.0.0.1   # there is no authentication yet
+  address: 127.0.0.1   # plain HTTP, so keep it on this machine
+  servlet:
+    session:
+      timeout: 7d
+      cookie:
+        http-only: true
+        same-site: strict
 
 avisera:
+  password: ${AVISERA_PASSWORD:}
+  projects-root: ${PROJECTS_ROOT:${user.home}/Projects}
   model:
     default-provider: ${MODEL_PROVIDER:ollama}
     ollama:
       base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
       models: ${OLLAMA_MODELS:qwen3.5:4b}   # comma-separated, the first is the default
-      context-length: 8192
+      context-length: 16384
     # OpenAI-compatible APIs. A provider is enabled when it has a key and at least one model.
     cloud:
       gemini:
         base-url: https://generativelanguage.googleapis.com/v1beta/openai
         api-key: ${GEMINI_API_KEY:}
-        models: ${GEMINI_MODELS:gemini-helium,gemini-4-neon,gemini-4-carbon}
+        models: ${GEMINI_MODELS:gemini-helium,gemini-3.5-flash-lite,gemini-3.1-flash-lite}
+        reasoning-effort: ${GEMINI_REASONING_EFFORT:low}
       deepseek:
         base-url: https://api.deepseek.com
         api-key: ${DEEPSEEK_API_KEY:}

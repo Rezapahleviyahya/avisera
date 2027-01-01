@@ -10,7 +10,9 @@ import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.server.ResponseStatusException
 import java.util.UUID
 
-private const val SYSTEM_PROMPT = "You are Avisera, a personal AI assistant. Answer clearly and concisely."
+private const val SYSTEM_PROMPT = "You are Avisera, a personal AI assistant. Answer clearly and concisely. " +
+    "Unless you are given file tools, you cannot see the user's files; tell them to choose a project or " +
+    "\"All projects\" in the menu at the top of the chat."
 
 private val SLASH_COMMAND = Regex("""^/[a-zA-Z-]+(\s|$)""") // not a path such as /usr/bin
 private val REMEMBER = Regex("""/remember(-local)?(?:\s+(.*))?""", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))

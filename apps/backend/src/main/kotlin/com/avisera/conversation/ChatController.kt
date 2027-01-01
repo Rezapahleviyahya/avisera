@@ -3,9 +3,13 @@ package com.avisera.conversation
 import com.avisera.calendar.ScheduleReader
 import com.avisera.finance.MoneyReader
 import com.avisera.finance.MoneyReply
+import com.avisera.model.ModelHttpException
 import com.avisera.model.ModelRouter
 import com.avisera.notes.NoteInput
 import com.avisera.notes.NoteService
+import com.avisera.project.ALL_PROJECTS
+import com.avisera.project.ProjectAgent
+import com.avisera.project.ProjectFiles
 import jakarta.validation.Valid
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.Size
@@ -34,6 +38,7 @@ data class ChatRequest(
     val conversationId: UUID? = null,
     val provider: String? = null,
     val model: String? = null,
+    val project: String? = null,
 )
 
 @RestController
@@ -44,6 +49,8 @@ class ChatController(
     private val money: MoneyReader,
     private val schedule: ScheduleReader,
     private val notes: NoteService,
+    private val agent: ProjectAgent,
+    private val projects: ProjectFiles,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
@@ -76,6 +83,10 @@ class ChatController(
         } catch (e: IllegalArgumentException) {
             throw ResponseStatusException(HttpStatus.BAD_REQUEST, e.message)
         }
+        val project = body.project?.takeIf { it.isNotEmpty() }
+        if (project != null && project != ALL_PROJECTS && project !in projects.projects()) {
+            throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown project")
+        }
         val (conversationId, request) = service.addUserMessage(body.conversationId, body.message, model, provider.id == "ollama")
         val emitter = SseEmitter(10 * 60 * 1000L)
         fun send(event: String, data: Any) =
@@ -86,9 +97,15 @@ class ChatController(
                 send("conversation", mapOf("id" to conversationId))
                 val reply = StringBuilder()
                 runBlocking {
-                    provider.stream(request).collect {
-                        reply.append(it)
-                        send("delta", mapOf("text" to it))
+                    if (project == null) {
+                        provider.stream(request).collect {
+                            reply.append(it)
+                            send("delta", mapOf("text" to it))
+                        }
+                    } else {
+                        // With tools the answer arrives in one piece, after the activity updates.
+                        reply.append(agent.answer(provider, request, project) { send("activity", mapOf("text" to it)) })
+                        send("delta", mapOf("text" to reply.toString()))
                     }
                 }
                 service.addAssistantMessage(conversationId, reply.toString())
@@ -96,7 +113,12 @@ class ChatController(
                 emitter.complete()
             } catch (e: Exception) {
                 log.warn("Chat failed for conversation {}", conversationId, e)
-                runCatching { send("error", mapOf("message" to "The model request failed. See the backend log.")) }
+                val message = when ((e as? ModelHttpException)?.status) {
+                    429 -> "The quota or rate limit for this model is used up. Try another model or wait."
+                    503 -> "This model is busy right now. Try again or pick another."
+                    else -> "The model request failed. See the backend log."
+                }
+                runCatching { send("error", mapOf("message" to message)) }
                 emitter.complete()
             }
         }

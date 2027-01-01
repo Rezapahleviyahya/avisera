@@ -1,6 +1,7 @@
 package com.avisera
 
 import com.sun.net.httpserver.HttpServer
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
@@ -9,6 +10,7 @@ import org.springframework.context.annotation.Import
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
+import java.net.CookieManager
 import java.net.InetSocketAddress
 import java.net.URI
 import java.net.http.HttpClient
@@ -21,6 +23,7 @@ import kotlin.test.assertEquals
 @SpringBootTest(
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
     properties = [
+        "avisera.password=test-password",
         "avisera.model.default-provider=ollama",
         "avisera.model.ollama.models=local-model",
         "avisera.model.cloud.gemini.api-key=test-key",
@@ -34,7 +37,21 @@ class ChatFlowTests(@Autowired val jdbc: JdbcTemplate) {
     @LocalServerPort
     var port = 0
 
-    private fun post(body: String): HttpResponse<String> = HttpClient.newHttpClient().send(
+    private val client: HttpClient = HttpClient.newBuilder().cookieHandler(CookieManager()).build()
+
+    private fun login(password: String) = client.send(
+        HttpRequest.newBuilder(URI.create("http://127.0.0.1:$port/api/v1/auth/login"))
+            .header("Content-Type", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofString("""{"password":"$password"}""")).build(),
+        HttpResponse.BodyHandlers.discarding(),
+    ).statusCode()
+
+    @BeforeEach
+    fun signIn() {
+        assertEquals(200, login("test-password"))
+    }
+
+    private fun post(body: String): HttpResponse<String> = client.send(
         HttpRequest.newBuilder(URI.create("http://127.0.0.1:$port/api/v1/chat"))
             .header("Content-Type", "application/json")
             .POST(HttpRequest.BodyPublishers.ofString(body)).build(),
@@ -121,7 +138,7 @@ data: {"choices":[{"delta":{},"finish_reason":"stop"}]}
 """
         val id = Regex("[0-9a-f-]{36}").find(post("""{"message":"Delete me"}""").body())!!.value
         post("""{"message":"/remember","conversationId":"$id"}""")
-        fun delete() = HttpClient.newHttpClient().send(
+        fun delete() = client.send(
             HttpRequest.newBuilder(URI.create("http://127.0.0.1:$port/api/v1/conversations/$id")).DELETE().build(),
             HttpResponse.BodyHandlers.discarding(),
         ).statusCode()
@@ -136,7 +153,7 @@ data: {"choices":[{"delta":{},"finish_reason":"stop"}]}
     private fun call(method: String, path: String, body: String? = null) = api(method, "/finance$path", body)
 
     private fun api(method: String, path: String, body: String? = null): HttpResponse<String> =
-        HttpClient.newHttpClient().send(
+        client.send(
             HttpRequest.newBuilder(URI.create("http://127.0.0.1:$port/api/v1$path"))
                 .header("Content-Type", "application/json")
                 .method(method, body?.let { HttpRequest.BodyPublishers.ofString(it) } ?: HttpRequest.BodyPublishers.noBody())
@@ -240,6 +257,16 @@ data: {"choices":[{"delta":{},"finish_reason":"stop"}]}
         assertContains(api("POST", "/enhance", """{"text":"bad txt"}""").body(), "Better text.")
         assertContains(requestBody, "local-model")
         assertEquals(400, api("POST", "/enhance", """{"text":"${"a".repeat(12_001)}"}""").statusCode())
+    }
+
+    @Test
+    fun `requires login for the api`() {
+        val anonymous = HttpClient.newHttpClient()
+        listOf("/api/v1/conversations", "/api/v1/projects", "/api/v1/notes", "/api/v1/auth/me").forEach {
+            val request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:$port$it")).build()
+            assertEquals(401, anonymous.send(request, HttpResponse.BodyHandlers.discarding()).statusCode(), it)
+        }
+        assertEquals(401, login("wrong-password"))
     }
 
     companion object {
