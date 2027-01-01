@@ -38,12 +38,12 @@ export function EnhanceButton({ text, onAccept }: { text: string; onAccept: (tex
   return (
     <div className="w-full space-y-2">
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <button type="button" className="rounded border px-3 py-1" disabled={busy || !selected || !text.trim()} onClick={run}>
+        <button type="button" className="btn" disabled={busy || !selected || !text.trim()} onClick={run}>
           {busy ? "Enhancing…" : "✨ Enhance with AI"}
         </button>
         <select
           aria-label="Model for enhancing"
-          className="rounded border bg-transparent p-1"
+          className="field"
           value={selected}
           onChange={(e) => setChoice(e.target.value)}
         >
@@ -57,16 +57,16 @@ export function EnhanceButton({ text, onAccept }: { text: string; onAccept: (tex
             </optgroup>
           ))}
         </select>
-        {selected && provider !== "ollama" && <span className="opacity-60">This text will be sent to {provider}.</span>}
+        {selected && provider !== "ollama" && <span className="text-muted">This text will be sent to {provider}.</span>}
       </div>
-      {error && <p role="alert" className="text-red-500">{error}</p>}
+      {error && <p role="alert" className="alert">{error}</p>}
       {/* Hidden once the text has been edited, so accepting cannot overwrite newer changes. */}
       {suggestion?.source === text && (
-        <div className="space-y-2 rounded border border-blue-500/50 p-2">
+        <div className="space-y-2 rounded-lg border border-accent/40 bg-soft p-3">
           <p className="whitespace-pre-wrap break-words">{suggestion.text}</p>
           <button
             type="button"
-            className="mr-2 rounded border px-3 py-1"
+            className="btn btn-primary mr-2"
             onClick={() => {
               onAccept(suggestion.text);
               setSuggestion(undefined);
@@ -74,7 +74,7 @@ export function EnhanceButton({ text, onAccept }: { text: string; onAccept: (tex
           >
             Use this
           </button>
-          <button type="button" className="rounded border px-3 py-1" onClick={() => setSuggestion(undefined)}>
+          <button type="button" className="btn" onClick={() => setSuggestion(undefined)}>
             Discard
           </button>
         </div>

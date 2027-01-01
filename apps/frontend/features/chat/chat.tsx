@@ -1,11 +1,26 @@
 "use client";
 
-import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useState } from "react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { Conversation, Memory, Message, EventInput, Proposal, Providers, getJson, remove, streamChat } from "@/lib/api";
-import { PAGES } from "@/components/nav";
 import { EventForm } from "@/features/calendar/event-form";
 import { TransactionForm } from "@/features/finance/transaction-form";
+
+const EXAMPLES = [
+  "/money lunch 35k",
+  "/schedule study AWS tomorrow 8pm",
+  "/note Idea for a new tank unit",
+  "/remember I use Unity 6 for Warfront-Tactics",
+];
+
+const MARKDOWN = {
+  a: ({ href, children }: React.ComponentProps<"a">) => (
+    <a href={href} target="_blank" rel="noopener noreferrer">
+      {children}
+    </a>
+  ),
+};
 
 export function Chat() {
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -16,6 +31,7 @@ export function Chat() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [providers, setProviders] = useState<Providers>();
   const [choice, setChoice] = useState<string>(); // "provider/model"
+  const [showHistory, setShowHistory] = useState(false); // narrow screens only
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -32,6 +48,7 @@ export function Chat() {
   const selected = choice ?? (defaultProvider && `${defaultProvider.id}/${defaultProvider.models[0]}`);
 
   async function open(id?: string) {
+    setShowHistory(false);
     setError(undefined);
     setProposal(undefined);
     setEventProposal(undefined);
@@ -110,85 +127,52 @@ export function Chat() {
 
   return (
     <div className="flex h-full">
-      <nav className="hidden w-64 shrink-0 overflow-y-auto border-r border-zinc-500/30 p-3 sm:block">
-        <button className="mb-3 w-full rounded border p-2" disabled={busy} onClick={() => open()}>
+      <aside
+        className={`${showHistory ? "block w-full" : "hidden"} shrink-0 overflow-y-auto border-r border-line bg-surface/60 p-3 lg:block lg:w-64`}
+      >
+        <button className="btn btn-primary mb-4 w-full" disabled={busy} onClick={() => open()}>
           New chat
         </button>
-        {PAGES.map((p) => (
-          <Link key={p.href} href={p.href} className="mb-1 block underline">
-            {p.label}
-          </Link>
-        ))}
+        <h2 className="mb-1 px-2 text-sm font-semibold text-muted">Conversations</h2>
+        {conversations.length === 0 && <p className="px-2 text-sm text-muted">No conversations yet.</p>}
         {conversations.map((c) => (
-          <div key={c.id} className={`flex items-center rounded ${c.id === conversationId ? "bg-zinc-500/20" : ""}`}>
-            <button className="min-w-0 flex-1 truncate p-2 text-left" disabled={busy} onClick={() => open(c.id)}>
+          <div key={c.id} className={`flex items-center rounded-md hover:bg-soft ${c.id === conversationId ? "bg-soft" : ""}`}>
+            <button className="min-w-0 flex-1 truncate px-2 py-2 text-left text-sm" disabled={busy} onClick={() => open(c.id)}>
               {c.title}
             </button>
-            <button aria-label={`Delete chat ${c.title}`} className="px-2" disabled={busy} onClick={() => removeChat(c)}>
+            <button aria-label={`Delete chat ${c.title}`} className="link text-muted" disabled={busy} onClick={() => removeChat(c)}>
               ×
             </button>
           </div>
         ))}
-        <h2 className="mt-4 mb-1 border-t border-zinc-500/30 pt-3 font-semibold">Memory</h2>
-        {memories.length === 0 && <p className="text-sm opacity-60">Type /remember to save something.</p>}
+        <h2 className="mt-5 mb-1 border-t border-line px-2 pt-4 text-sm font-semibold text-muted">Memory</h2>
+        {memories.length === 0 && <p className="px-2 text-sm text-muted">Type /remember to save something.</p>}
         {memories.map((m) => (
-          <div key={m.id} className="flex items-start gap-2 p-2 text-sm">
+          <div key={m.id} className="flex items-start px-2 py-1 text-sm">
             <details className="min-w-0 flex-1">
               <summary className="truncate">
                 {m.localOnly ? "(local) " : ""}
                 {m.content.slice(0, 80)}
               </summary>
-              <p className="whitespace-pre-wrap break-words">{m.content}</p>
+              <p className="mt-1 whitespace-pre-wrap break-words text-muted">{m.content}</p>
             </details>
-            <button aria-label="Delete memory" onClick={() => forget(m.id)}>
+            <button aria-label="Delete memory" className="link text-muted" onClick={() => forget(m.id)}>
               ×
             </button>
           </div>
         ))}
-      </nav>
-      <main className="mx-auto flex min-w-0 max-w-3xl flex-1 flex-col gap-3 p-4">
-        <div className="flex-1 space-y-3 overflow-y-auto">
-          {messages.map((m, i) => (
-            <div
-              key={i}
-              className={`whitespace-pre-wrap break-words rounded-lg p-3 ${m.role === "USER" ? "ml-12 bg-blue-500/15" : "mr-12 bg-zinc-500/15"}`}
-            >
-              {m.content || "…"}
-            </div>
-          ))}
-          {proposal && (
-            <TransactionForm
-              key={JSON.stringify(proposal.transaction)}
-              initial={proposal.transaction}
-              accounts={proposal.accounts}
-              onSaved={() => {
-                setProposal(undefined);
-                setMessages((m) => [...m, { role: "ASSISTANT", content: "Saved." }]);
-              }}
-              onCancel={() => setProposal(undefined)}
-            />
-          )}
-          {eventProposal && (
-            <EventForm
-              key={JSON.stringify(eventProposal)}
-              initial={eventProposal}
-              onSaved={() => {
-                setEventProposal(undefined);
-                setMessages((m) => [...m, { role: "ASSISTANT", content: "Saved to Calendar." }]);
-              }}
-              onCancel={() => setEventProposal(undefined)}
-            />
-          )}
-        </div>
-        {error && <p role="alert" className="text-red-500">{error}</p>}
-        <form onSubmit={send} className="flex gap-2">
+      </aside>
+
+      <main className={`${showHistory ? "hidden lg:flex" : "flex"} min-w-0 flex-1 flex-col`}>
+        <div className="flex items-center gap-2 border-b border-line px-4 py-2">
+          <button className="btn lg:hidden" onClick={() => setShowHistory(true)}>
+            History
+          </button>
+          <h1 className="min-w-0 flex-1 truncate text-lg font-semibold">
+            {conversations.find((c) => c.id === conversationId)?.title ?? "New conversation"}
+          </h1>
           {providers && (
-            <select
-              aria-label="Model"
-              className="max-w-48 rounded border bg-transparent p-2"
-              value={selected}
-              onChange={(e) => setChoice(e.target.value)}
-            >
+            <select aria-label="Model" className="field max-w-48" value={selected} onChange={(e) => setChoice(e.target.value)}>
               {providers.available.map((p) => (
                 <optgroup key={p.id} label={p.id}>
                   {p.models.map((m) => (
@@ -200,18 +184,87 @@ export function Chat() {
               ))}
             </select>
           )}
-          <input
-            aria-label="Message"
-            className="min-w-0 flex-1 rounded border bg-transparent p-2"
-            maxLength={16000}
-            placeholder="Message Avisera, or /remember …"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-          />
-          <button className="rounded border px-4" disabled={busy}>
-            Send
-          </button>
-        </form>
+        </div>
+
+        <div className="flex-1 overflow-y-auto px-4">
+          <div className="mx-auto max-w-3xl space-y-4 py-6">
+            {messages.length === 0 && (
+              <div className="pt-10 text-center">
+                <h2 className="text-3xl font-semibold">How can I help?</h2>
+                <p className="mt-2 text-sm text-muted">Ask anything, or start with one of these.</p>
+                <div className="mt-6 flex flex-wrap justify-center gap-2">
+                  {EXAMPLES.map((example) => (
+                    <button key={example} className="btn" onClick={() => setInput(example)}>
+                      {example}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {messages.map((m, i) => (
+              <div key={i} className={m.role === "USER" ? "flex justify-end" : ""}>
+                <div
+                  className={`break-words rounded-lg px-4 py-3 leading-relaxed ${
+                    m.role === "USER" ? "max-w-[85%] whitespace-pre-wrap bg-soft" : "markdown border border-line bg-surface"
+                  }`}
+                >
+                  {m.role === "USER" || !m.content ? (
+                    m.content || "…"
+                  ) : (
+                    // Images are dropped: a reply must not make the browser call a remote address.
+                    <ReactMarkdown remarkPlugins={[remarkGfm]} disallowedElements={["img"]} components={MARKDOWN}>
+                      {m.content}
+                    </ReactMarkdown>
+                  )}
+                </div>
+              </div>
+            ))}
+            {proposal && (
+              <div className="card">
+                <TransactionForm
+                  key={JSON.stringify(proposal.transaction)}
+                  initial={proposal.transaction}
+                  accounts={proposal.accounts}
+                  onSaved={() => {
+                    setProposal(undefined);
+                    setMessages((m) => [...m, { role: "ASSISTANT", content: "Saved." }]);
+                  }}
+                  onCancel={() => setProposal(undefined)}
+                />
+              </div>
+            )}
+            {eventProposal && (
+              <div className="card">
+                <EventForm
+                  key={JSON.stringify(eventProposal)}
+                  initial={eventProposal}
+                  onSaved={() => {
+                    setEventProposal(undefined);
+                    setMessages((m) => [...m, { role: "ASSISTANT", content: "Saved to Calendar." }]);
+                  }}
+                  onCancel={() => setEventProposal(undefined)}
+                />
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="mx-auto w-full max-w-3xl px-4 pb-4">
+          {error && <p role="alert" className="alert mb-2">{error}</p>}
+          <form onSubmit={send} className="flex gap-2">
+            <input
+              aria-label="Message"
+              className="field min-w-0 flex-1 py-3"
+              maxLength={16000}
+              placeholder="Message Avisera"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+            />
+            <button className="btn btn-primary" disabled={busy}>
+              Send
+            </button>
+          </form>
+        </div>
       </main>
     </div>
   );

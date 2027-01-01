@@ -1,5 +1,108 @@
 @import "tailwindcss";
 
+/* Warm paper, ink and navy. Dark mode swaps the values only. */
 :root {
   color-scheme: light dark;
+  --paper: light-dark(#f7f5f0, #14161b);
+  --surface: light-dark(#fffefb, #1b1e25);
+  --ink: light-dark(#1f2430, #e8e6e1);
+  --muted: light-dark(#6a6f7c, #9aa0ad);
+  --line: light-dark(#e2ddd2, #2e323c);
+  --accent: light-dark(#1e3a5f, #9db8dc);
+  --on-accent: light-dark(#fffefb, #14161b);
+  --soft: light-dark(#ecf0f6, #252c39);
+  --danger: light-dark(#a4302a, #ef8f86);
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-soft: var(--soft);
+  --color-danger: var(--danger);
+  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Source Serif 4", Georgia, serif;
+}
+
+@layer base {
+  body {
+    background: var(--paper);
+    color: var(--ink);
+  }
+  h1,
+  h2 {
+    font-family: var(--font-serif);
+  }
+  button:not(:disabled),
+  select,
+  summary {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-lg border border-line bg-surface p-4;
+  }
+  .card-title {
+    @apply mb-3 font-serif text-lg font-semibold;
+  }
+  .field {
+    @apply rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted disabled:opacity-50;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center rounded-md border border-line bg-surface px-4 py-2 text-sm font-medium text-ink hover:bg-soft disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply border-accent bg-accent text-on-accent hover:bg-accent hover:opacity-90;
+  }
+  .link {
+    @apply rounded px-2 py-1 text-sm text-accent hover:bg-soft disabled:opacity-50;
+  }
+  .link-danger {
+    @apply text-danger;
+  }
+  .markdown > * + * {
+    @apply mt-3;
+  }
+  .markdown :is(h1, h2, h3) {
+    @apply font-serif text-lg font-semibold;
+  }
+  .markdown ul {
+    @apply list-disc pl-5;
+  }
+  .markdown ol {
+    @apply list-decimal pl-5;
+  }
+  .markdown a {
+    @apply text-accent underline;
+  }
+  .markdown code {
+    @apply rounded bg-soft px-1 py-0.5 font-mono text-sm;
+  }
+  .markdown pre {
+    @apply overflow-x-auto rounded-md border border-line bg-soft p-3;
+  }
+  .markdown pre code {
+    @apply p-0;
+  }
+  .markdown table {
+    @apply block overflow-x-auto text-sm;
+  }
+  .markdown :is(th, td) {
+    @apply border border-line px-2 py-1 text-left;
+  }
+  .markdown blockquote {
+    @apply border-l-2 border-line pl-3 text-muted;
+  }
+  .alert {
+    @apply rounded-md border border-danger/40 px-3 py-2 text-sm text-danger;
+  }
 }

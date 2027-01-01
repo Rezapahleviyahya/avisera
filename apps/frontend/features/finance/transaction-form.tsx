@@ -9,9 +9,7 @@ export const CATEGORIES = {
   TRANSFER: ["TRANSFER"],
 };
 
-export const rupiah = (value: number) => `Rp${value.toLocaleString("id-ID")}`;
-
-export const field = "rounded border border-zinc-500/40 bg-transparent p-2";
+export const rupiah = (value: number) => `${value < 0 ? "−" : ""}Rp${Math.abs(value).toLocaleString("id-ID")}`;
 
 /** Used to enter a transaction by hand and to confirm one proposed from "/money". */
 export function TransactionForm(props: {
@@ -51,7 +49,7 @@ export function TransactionForm(props: {
     <form onSubmit={save} className="flex flex-wrap gap-2">
       <select
         aria-label="Type"
-        className={field}
+        className="field"
         value={value.type}
         onChange={(e) => {
           const type = e.target.value as NewTransaction["type"];
@@ -64,7 +62,7 @@ export function TransactionForm(props: {
       </select>
       <input
         aria-label="Amount in rupiah"
-        className={`${field} w-36`}
+        className="field w-36"
         type="number"
         min={1}
         required
@@ -73,19 +71,19 @@ export function TransactionForm(props: {
         onChange={(e) => set({ amount: Number(e.target.value) })}
       />
       {value.type !== "TRANSFER" && (
-        <select aria-label="Category" className={field} value={value.category} onChange={(e) => set({ category: e.target.value })}>
+        <select aria-label="Category" className="field" value={value.category} onChange={(e) => set({ category: e.target.value })}>
           {CATEGORIES[value.type].map((c) => (
             <option key={c}>{c}</option>
           ))}
         </select>
       )}
-      <select aria-label="Account" className={field} value={accountId} onChange={(e) => set({ accountId: Number(e.target.value) })}>
+      <select aria-label="Account" className="field" value={accountId} onChange={(e) => set({ accountId: Number(e.target.value) })}>
         {accountOptions}
       </select>
       {value.type === "TRANSFER" && (
         <select
           aria-label="To account"
-          className={field}
+          className="field"
           required
           value={value.toAccountId ?? ""}
           onChange={(e) => set({ toAccountId: Number(e.target.value) })}
@@ -98,7 +96,7 @@ export function TransactionForm(props: {
       )}
       <input
         aria-label="Date"
-        className={field}
+        className="field"
         type="date"
         required
         value={value.date}
@@ -106,21 +104,21 @@ export function TransactionForm(props: {
       />
       <input
         aria-label="Description"
-        className={`${field} min-w-40 flex-1`}
+        className="field min-w-40 flex-1"
         maxLength={200}
         placeholder="Description"
         value={value.description}
         onChange={(e) => set({ description: e.target.value })}
       />
-      <button className={`${field} px-4`} disabled={saving}>
+      <button className="btn btn-primary" disabled={saving}>
         Save
       </button>
       {props.onCancel && (
-        <button type="button" className={field} onClick={props.onCancel}>
+        <button type="button" className="btn" onClick={props.onCancel}>
           Discard
         </button>
       )}
-      {error && <p role="alert" className="w-full text-red-500">{error}</p>}
+      {error && <p role="alert" className="alert w-full">{error}</p>}
     </form>
   );
 }
