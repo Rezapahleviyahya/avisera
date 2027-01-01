@@ -1,4 +1,7 @@
 spring:
+  web:
+    error:
+      include-message: always
   application:
     name: avisera
   config:
@@ -27,6 +30,11 @@ server:
 avisera:
   password: ${AVISERA_PASSWORD:}
   projects-root: ${PROJECTS_ROOT:${user.home}/Projects}
+  design:
+    provider: ${DESIGN_PROVIDER:gemini}
+    model: ${DESIGN_MODEL:gemini-helium}
+    workspace: ${DESIGN_ROOT:${user.home}/blender-assets/avisera}
+    flatpak: flatpak
   model:
     default-provider: ${MODEL_PROVIDER:ollama}
     ollama:

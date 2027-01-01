@@ -12,6 +12,8 @@ data class AIMessage(
     val toolCall: AIToolCall? = null,
     /** A model's tool request, kept exactly as received. Gemini rejects it if anything is dropped. */
     val raw: JsonNode? = null,
+    /** Pictures as data URLs. Only OpenAI-compatible providers send them so far. */
+    val images: List<String> = emptyList(),
 )
 
 data class AITool(val name: String, val description: String, val parameters: Map<String, Any>)

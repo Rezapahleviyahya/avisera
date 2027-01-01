@@ -69,6 +69,16 @@ list, search and read files. It cannot change or run anything.
 - Git-ignored files and common secret files are hidden. A secret written inside a tracked file is not.
 - With a cloud model, the files it reads are sent to that provider.
 
+## Design (3D models)
+Needs the Blender Flatpak and a Gemini key. On the Design page: describe a model, review the script, press
+**Run in Blender**, ask for changes, then export the version you like to `Assets/AviseraModels` in a Unity project.
+
+- Blender runs in a Flatpak sandbox with no network and no access to other files.
+- Your description, the script, its render and any reference picture are sent to Google.
+- The default model is `gemini-helium`; the free tier allowed 20 requests a day (January 2027).
+  Set `DESIGN_MODEL` in `.env` to use another.
+- Versions are kept in `~/blender-assets/avisera`.
+
 ## Check
 ```bash
 (cd apps/backend && ./gradlew build)                   # needs Docker for Testcontainers

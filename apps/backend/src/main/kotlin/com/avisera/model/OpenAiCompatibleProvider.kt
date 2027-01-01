@@ -15,7 +15,12 @@ class OpenAiCompatibleProvider(
 
     private fun message(message: AIMessage): Any = message.raw ?: buildMap {
         put("role", message.role.name.lowercase())
-        put("content", message.content)
+        if (message.images.isEmpty()) {
+            put("content", message.content)
+        } else {
+            val text = listOf(mapOf("type" to "text", "text" to message.content))
+            put("content", text + message.images.map { mapOf("type" to "image_url", "image_url" to mapOf("url" to it)) })
+        }
         message.toolCall?.let { put("tool_call_id", it.id) }
     }
 

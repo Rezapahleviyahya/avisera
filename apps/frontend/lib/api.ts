@@ -50,6 +50,14 @@ export type EventInput = {
 };
 export type CalendarEvent = EventInput & { id: number; noteId: number | null; startDate: string };
 export type MonthView = { month: string; today: string; events: CalendarEvent[] };
+export type Version = {
+  id: number;
+  request: string;
+  script: string;
+  status: "WRITING" | "READY" | "RUNNING" | "RENDERED" | "FAILED";
+  error: string;
+};
+export type Design = { id: number; name: string; versions: Version[] };
 export type ChatEvent =
   | { event: "activity"; data: { text: string } }
   | { event: "eventProposal"; data: EventInput }
@@ -94,6 +102,19 @@ export async function enhance(text: string, provider: string, model: string): Pr
   });
   if (!response.ok) throw new Error(`The text could not be enhanced (HTTP ${response.status}).`);
   return (await response.json()).text;
+}
+
+/** POSTs JSON and returns the reply; the backend's reason is used as the error message. */
+export async function postJson<T>(path: string, body?: unknown): Promise<T> {
+  const response = await request(`/api/v1${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const text = await response.text();
+  const data = text ? JSON.parse(text) : undefined;
+  if (!response.ok) throw Object.assign(new Error(data?.detail ?? data?.message ?? `HTTP ${response.status}`), { status: response.status });
+  return data;
 }
 
 /** EventSource cannot POST, so the SSE stream is parsed here. */

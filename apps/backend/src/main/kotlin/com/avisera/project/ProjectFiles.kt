@@ -39,6 +39,11 @@ class ProjectFiles(@Value("\${avisera.projects-root}") root: String) {
         else root.listDirectoryEntries().filter { it.isDirectory() && it.resolve(".git").isDirectory() }
             .map { it.name }.sorted()
 
+    /** The real path of a project that has Unity's folders, or null. */
+    fun unityProject(project: String): Path? = project.takeIf { it in projects() }
+        ?.let { root.resolve(it).toRealPath() }
+        ?.takeIf { it.resolve("Assets").isDirectory() && it.resolve("ProjectSettings").isDirectory() }
+
     private fun directory(project: String): Path {
         if (project !in projects()) throw FileAccessException("Unknown project")
         return root.resolve(project).toRealPath()

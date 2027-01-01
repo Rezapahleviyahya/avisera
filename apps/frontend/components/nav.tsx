@@ -8,6 +8,7 @@ const PAGES = [
   { href: "/finance", label: "Finance" },
   { href: "/notes", label: "Notes" },
   { href: "/calendar", label: "Calendar" },
+  { href: "/design", label: "Design" },
 ];
 
 /** The one place to move between pages: a sidebar on wide screens, a top bar on narrow ones. */
